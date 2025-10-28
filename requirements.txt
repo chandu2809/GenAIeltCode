@@ -1,0 +1,7 @@
+# Python requirements for Excel Monitor
+# This script uses only Python standard library modules
+# No external dependencies are required for the basic functionality
+
+# Optional: If you want to read/parse Excel file contents (not required for monitoring)
+# openpyxl>=3.1.0
+# pandas>=2.0.0
