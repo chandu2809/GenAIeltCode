@@ -1,7 +1,12 @@
-# Python requirements for Excel Monitor
-# This script uses only Python standard library modules
-# No external dependencies are required for the basic functionality
+# Python requirements for Excel Monitor and Snowflake ELT Generator
 
-# Optional: If you want to read/parse Excel file contents (not required for monitoring)
-# openpyxl>=3.1.0
-# pandas>=2.0.0
+# Excel file parsing
+openpyxl>=3.1.0
+pandas>=2.0.0
+
+# Snowflake connectivity
+snowflake-connector-python>=3.6.0
+cryptography>=41.0.0
+
+# Additional utilities
+python-dotenv>=1.0.0

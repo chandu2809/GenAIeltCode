@@ -54,3 +54,19 @@ Thumbs.db
 # Environment variables
 .env
 .env.local
+
+# Snowflake private keys - SECURITY: NEVER COMMIT THESE
+*.pem
+*.p8
+*.key
+rsa_key*
+*_key.p8
+private_key*
+
+# Generated SQL output files
+*.sql
+output/
+
+# Local test Excel files (examples are kept)
+test_*.xlsx
+mapping_*.xlsx
