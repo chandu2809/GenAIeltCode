@@ -54,3 +54,12 @@ Thumbs.db
 # Environment variables
 .env
 .env.local
+
+# Pipeline output files
+output/
+*_transformations_*.sql
+*_results_*.xlsx
+*_summary_*.csv
+
+# Example files (optional - uncomment to track example files)
+# example_mapping.xlsx

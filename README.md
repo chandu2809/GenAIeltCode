@@ -1,139 +1,412 @@
-# Excel File Monitor
+# Excel to SQL Pipeline
 
-A Python utility that continuously monitors a folder for Excel documents modified within the past 24 hours.
+An intelligent Python pipeline that converts Excel mapping documents with pseudo-code transformations into ANSI SQL using Claude AI.
+
+## Overview
+
+This pipeline automates the conversion of data transformation logic from natural language/pseudo-code (in Excel) to production-ready ANSI SQL code. Perfect for data engineers, analysts, and ETL developers who want to document transformations in plain English and automatically generate SQL.
 
 ## Features
 
-- Monitors a specified folder and all its subdirectories
-- Detects Excel files (.xlsx, .xls, .xlsm, .xlsb) modified within the past 24 hours
-- Runs continuously with configurable check intervals
-- Reports new files and files that are no longer "recent"
-- Displays detailed file information (path, modification time, size)
-- Supports single-run mode for one-time checks
+### Core Capabilities
+- **Excel Mapping Parser**: Reads structured Excel documents with transformation specifications
+- **AI-Powered Conversion**: Uses Claude AI to convert pseudo-code to ANSI SQL
+- **Automatic Monitoring**: Watches folders for new/modified Excel files and processes them automatically
+- **Multiple Output Formats**: Generates SQL scripts, Excel reports, and CSV summaries
+- **Batch Processing**: Process single files or monitor folders continuously
+- **Error Handling**: Robust error handling with detailed logging and status tracking
+
+### Supported Transformations
+- String operations (concatenation, extraction, cleaning, case conversion)
+- Date/time operations (extraction, calculations, formatting)
+- Conditional logic (CASE statements)
+- Mathematical calculations
+- Type conversions
+- Boolean flags
+- Custom logic via natural language descriptions
 
 ## Requirements
 
 - Python 3.7 or higher
-- No external dependencies (uses only Python standard library)
+- Anthropic API key (for Claude)
+- Dependencies listed in `requirements.txt`
 
 ## Installation
 
-1. Clone this repository:
+### 1. Clone the repository
 ```bash
 git clone <repository-url>
 cd GenAIeltCode
 ```
 
-2. Make the script executable (optional):
+### 2. Install dependencies
 ```bash
-chmod +x excel_monitor.py
+pip install -r requirements.txt
 ```
+
+### 3. Set up your Anthropic API key
+
+Create a `.env` file in the project root:
+```bash
+echo "ANTHROPIC_API_KEY=your_api_key_here" > .env
+```
+
+Or set it as an environment variable:
+```bash
+export ANTHROPIC_API_KEY='your_api_key_here'
+```
+
+## Quick Start
+
+### 1. Create an example Excel mapping document
+```bash
+python create_example_mapping.py
+```
+
+This creates `example_mapping.xlsx` with sample transformations.
+
+### 2. Process the example file
+```bash
+python pipeline.py . --verbose
+```
+
+This will:
+- Find the Excel file in the current directory
+- Parse the mapping rules
+- Convert pseudo-code to SQL using Claude
+- Generate output files in the `output/` folder
+
+## Excel Mapping Document Format
+
+Your Excel file should have a sheet named **"Mappings"** with these columns:
+
+| Column Name | Description | Required |
+|-------------|-------------|----------|
+| Source Table | Name of the source table | Yes |
+| Source Column(s) | Source column name(s), comma-separated if multiple | Yes |
+| Target Table | Name of the target/destination table | Yes |
+| Target Column | Name of the target column | Yes |
+| Transformation Type | Type of transformation (e.g., "Concatenation", "Date Extraction") | Yes |
+| Transformation Logic (Pseudo Code) | Natural language description of the transformation | Yes |
+| Description | Optional description/notes | No |
+
+### Example Rows
+
+| Source Table | Source Column(s) | Target Table | Target Column | Transformation Type | Transformation Logic (Pseudo Code) |
+|--------------|------------------|--------------|---------------|---------------------|-------------------------------------|
+| customers | first_name, last_name | customer_summary | full_name | Concatenation | Combine first_name and last_name with a space in between |
+| orders | order_date | order_summary | order_year | Date Extraction | Extract the year from order_date |
+| products | price, currency | product_catalog | price_usd | Conditional Calculation | If currency is not USD, multiply price by exchange_rate, otherwise use price as-is |
 
 ## Usage
 
-### Basic Usage
+### Process a Single File
 
-Monitor the current directory:
 ```bash
-python excel_monitor.py .
+python sql_generator.py path/to/mapping.xlsx
 ```
 
-Monitor a specific folder:
+### Process with Custom Output Directory
+
 ```bash
-python excel_monitor.py /path/to/folder
+python sql_generator.py path/to/mapping.xlsx --output-dir /path/to/output
 ```
 
-### Advanced Options
+### Continuous Monitoring Mode
 
-**Custom check interval** (check every 5 minutes):
+Monitor a folder and automatically process new Excel files:
+
 ```bash
-python excel_monitor.py /path/to/folder --interval 300
+python pipeline.py /path/to/excel/folder --continuous
 ```
 
-**Single check** (run once and exit):
+### Process All Existing Files on Startup
+
 ```bash
-python excel_monitor.py /path/to/folder --once
+python pipeline.py /path/to/excel/folder --continuous --process-all
 ```
 
-**Verbose logging**:
+### Command-Line Options
+
+#### pipeline.py
+```
+Usage: pipeline.py [OPTIONS] FOLDER
+
+Arguments:
+  folder                Folder to monitor for Excel mapping documents
+
+Options:
+  --output PATH         Output folder for generated SQL files
+  --sheet TEXT          Sheet name containing mappings (default: Mappings)
+  --model TEXT          Claude model to use (default: claude-sonnet-4-20250514)
+  --continuous          Run in continuous monitoring mode
+  --process-all         Process all existing files on startup
+  --interval SECONDS    Check interval for continuous mode (default: 60)
+  --verbose            Enable verbose logging
+  -h, --help           Show help message
+```
+
+#### sql_generator.py
+```
+Usage: sql_generator.py [OPTIONS] EXCEL_FILE
+
+Arguments:
+  excel_file           Path to Excel mapping document
+
+Options:
+  --output-dir PATH    Output directory (default: same as input)
+  --sheet TEXT         Sheet name (default: Mappings)
+  --model TEXT         Claude model to use
+  -h, --help          Show help message
+```
+
+## Output Files
+
+For each processed Excel file, the pipeline generates three output files:
+
+### 1. SQL Script (`*_transformations_*.sql`)
+Complete SQL with all transformations organized by target table:
+```sql
+-- ========================================
+-- Target Table: customer_summary
+-- ========================================
+
+SELECT
+  -- Concatenation: first_name, last_name -> full_name
+  CONCAT(first_name, ' ', last_name) AS full_name,
+
+  -- String Extraction: email -> email_domain
+  SUBSTRING(email, POSITION('@' IN email) + 1) AS email_domain
+
+FROM customers
+```
+
+### 2. Excel Report (`*_results_*.xlsx`)
+Detailed Excel file with:
+- All original mapping information
+- Generated SQL for each transformation
+- Status (Success/Failed)
+- Row numbers for easy reference
+
+### 3. CSV Summary (`*_summary_*.csv`)
+Machine-readable summary with all mappings and generated SQL.
+
+## Project Structure
+
+```
+GenAIeltCode/
+├── pipeline.py                    # Main pipeline orchestrator
+├── sql_generator.py               # SQL generation logic
+├── excel_parser.py                # Excel document parser
+├── claude_sql_converter.py        # Claude AI integration
+├── excel_monitor.py               # File monitoring utility
+├── create_example_mapping.py      # Example document generator
+├── requirements.txt               # Python dependencies
+├── .env                          # API keys (create this)
+├── README.md                     # This file
+└── output/                       # Generated files (created automatically)
+```
+
+## Module Documentation
+
+### excel_parser.py
+Parses Excel mapping documents into structured `MappingRule` objects.
+
+**Key Class**: `ExcelMappingParser`
+- Flexible column name matching (handles variations)
+- Data validation
+- Detailed error reporting
+
+### claude_sql_converter.py
+Converts pseudo-code to ANSI SQL using Claude AI.
+
+**Key Class**: `ClaudeSQLConverter`
+- Structured prompting for consistent SQL generation
+- Batch processing support
+- Error handling and retry logic
+
+### sql_generator.py
+Orchestrates the complete conversion process.
+
+**Key Class**: `SQLGenerator`
+- Combines parsing and conversion
+- Generates multiple output formats
+- Progress tracking and logging
+
+### pipeline.py
+End-to-end pipeline with monitoring capabilities.
+
+**Key Class**: `ExcelSQLPipeline`
+- File monitoring integration
+- Continuous processing mode
+- Duplicate prevention
+
+## Examples
+
+### Example 1: One-Time Conversion
+
 ```bash
-python excel_monitor.py /path/to/folder --verbose
+# Create example mapping
+python create_example_mapping.py --output my_mappings.xlsx
+
+# Process it
+python sql_generator.py my_mappings.xlsx
+
+# Check the output folder for results
+ls output/
 ```
 
-### Command-Line Arguments
+### Example 2: Continuous Monitoring
 
-```
-positional arguments:
-  folder                Path to the folder to monitor
+```bash
+# Start monitoring a folder
+python pipeline.py /data/mappings --continuous --interval 30
 
-optional arguments:
-  -h, --help            Show help message and exit
-  -i, --interval SECONDS
-                        Check interval in seconds (default: 60)
-  --once                Run once and exit (do not monitor continuously)
-  -v, --verbose         Enable verbose logging
+# The pipeline will automatically process any Excel files
+# modified in the last 24 hours, checking every 30 seconds
 ```
 
-## Example Output
+### Example 3: Custom Sheet Name
 
-```
-2025-10-28 10:30:15 - INFO - Starting Excel monitor on folder: /home/user/documents
-2025-10-28 10:30:15 - INFO - Check interval: 60 seconds
-2025-10-28 10:30:15 - INFO - Monitoring for files modified within the past 24 hours
-2025-10-28 10:30:15 - INFO - Press Ctrl+C to stop
+If your mappings are in a sheet named "Transformations":
 
-2025-10-28 10:30:15 - INFO - Scanning folder: /home/user/documents
-2025-10-28 10:30:15 - INFO - Found 2 new recent Excel file(s):
-2025-10-28 10:30:15 - INFO -   - sales_report.xlsx
-    Path: /home/user/documents/sales_report.xlsx
-    Modified: 2025-10-28 09:15:30 (1.2 hours ago)
-    Size: 2.34 MB
-2025-10-28 10:30:15 - INFO -   - budget_2025.xlsm
-    Path: /home/user/documents/budget_2025.xlsm
-    Modified: 2025-10-27 14:22:10 (20.1 hours ago)
-    Size: 1.87 MB
-2025-10-28 10:30:15 - INFO - Next check in 60 seconds...
+```bash
+python sql_generator.py mappings.xlsx --sheet Transformations
 ```
 
-## How It Works
+## Advanced Usage
 
-1. **File Discovery**: Recursively scans the specified folder and all subdirectories
-2. **Excel Detection**: Identifies files with Excel extensions (.xlsx, .xls, .xlsm, .xlsb)
-3. **Time Check**: Compares file modification time against the 24-hour threshold
-4. **Change Tracking**: Monitors which files are new or have aged out of the 24-hour window
-5. **Reporting**: Logs detailed information about discovered files
+### Using Different Claude Models
 
-## Use Cases
+```bash
+python pipeline.py /path/to/folder --model claude-opus-4-20250514
+```
 
-- Track recently modified spreadsheets in a shared folder
-- Monitor data pipeline outputs for fresh Excel reports
-- Audit recent changes to financial documents
-- Identify active work files in large document repositories
-- Automate downstream processing of new Excel files
+### Verbose Logging
 
-## Stopping the Monitor
+```bash
+python pipeline.py /path/to/folder --verbose
+```
 
-Press `Ctrl+C` to stop the continuous monitoring gracefully.
+This provides detailed debugging information including:
+- API calls to Claude
+- SQL generation steps
+- File processing details
+
+### Environment Variables
+
+You can configure the pipeline using environment variables:
+
+```bash
+# Required
+export ANTHROPIC_API_KEY='your_api_key'
+
+# Optional (with defaults shown)
+export CLAUDE_MODEL='claude-sonnet-4-20250514'
+```
 
 ## Troubleshooting
 
-**Error: "Folder does not exist"**
-- Verify the folder path is correct
-- Use absolute paths to avoid confusion
+### API Key Issues
 
-**No files found**
-- Ensure Excel files exist in the folder or subdirectories
-- Verify files were actually modified within the last 24 hours
-- Check file permissions (the script needs read access)
+**Error**: "ANTHROPIC_API_KEY not found"
 
-**Permission errors**
-- Ensure you have read permissions for the target folder
-- Run with appropriate user privileges
+**Solution**: Ensure your API key is set:
+```bash
+# Option 1: Environment variable
+export ANTHROPIC_API_KEY='your_key'
 
-## License
+# Option 2: .env file
+echo "ANTHROPIC_API_KEY=your_key" > .env
+```
 
-This project is provided as-is for monitoring Excel files.
+### Excel Format Issues
+
+**Error**: "Missing required columns"
+
+**Solution**: Verify your Excel has these required columns:
+- Source Table
+- Source Column(s)
+- Target Table
+- Target Column
+- Transformation Type
+- Transformation Logic (Pseudo Code)
+
+Column names are case-insensitive and flexible (e.g., "Source Table" = "source_table" = "src_table").
+
+### No Files Found
+
+**Issue**: Pipeline doesn't find Excel files
+
+**Solution**:
+- Verify files have Excel extensions (.xlsx, .xls, .xlsm, .xlsb)
+- Check files were modified within the last 24 hours
+- Use `--verbose` flag to see scan details
+
+### SQL Generation Failures
+
+**Issue**: Some transformations fail to convert
+
+**Solution**:
+- Check the Excel report for error details
+- Ensure pseudo-code is clear and unambiguous
+- Complex transformations may need more detailed descriptions
+- Check Claude API status and rate limits
+
+## Best Practices
+
+### Writing Pseudo-Code
+
+**Good Examples**:
+- "Combine first_name and last_name with a space"
+- "Extract year from order_date"
+- "Convert price to uppercase"
+- "If status equals 'active' return 1, else return 0"
+
+**Avoid**:
+- Vague descriptions: "Process the name"
+- Platform-specific syntax: "Use SQL Server's DATEPART"
+- Ambiguous logic: "Calculate the value"
+
+### Performance Tips
+
+1. **Batch Processing**: Process multiple mappings in one Excel file rather than many small files
+2. **Monitoring Interval**: Use longer intervals (60-300s) for continuous monitoring to reduce API calls
+3. **Sheet Organization**: Keep all related mappings in a single sheet
+
+### Security
+
+- **Never commit `.env` files** to version control
+- Store API keys securely
+- Review generated SQL before executing in production
+- Use least-privilege database accounts for testing
+
+## Use Cases
+
+1. **ETL Documentation**: Document transformations in Excel, generate SQL automatically
+2. **Data Migration**: Specify field mappings for system migrations
+3. **Reporting**: Define calculated fields in plain English
+4. **Data Warehousing**: Create transformation logic for dimensional models
+5. **Team Collaboration**: Non-technical stakeholders define logic, pipeline generates SQL
 
 ## Contributing
 
-Feel free to submit issues or pull requests for improvements.
+Contributions are welcome! Areas for improvement:
+
+- Additional output formats (DDL, dbt models, etc.)
+- Support for more complex transformations
+- Integration with data catalogs
+- SQL validation and testing
+- Performance optimizations
+
+## License
+
+This project is provided as-is for converting Excel mappings to SQL.
+
+## Support
+
+For issues, questions, or feature requests, please open an issue in the repository.
+
+---
+
+**Built with Claude AI** - Transforming natural language into production-ready SQL.

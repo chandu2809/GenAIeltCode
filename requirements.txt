@@ -1,7 +1,12 @@
-# Python requirements for Excel Monitor
-# This script uses only Python standard library modules
-# No external dependencies are required for the basic functionality
+# Python requirements for Excel Mapping Pipeline
+# Core dependencies for Excel reading, data processing, and AI integration
 
-# Optional: If you want to read/parse Excel file contents (not required for monitoring)
-# openpyxl>=3.1.0
-# pandas>=2.0.0
+# Excel file reading and manipulation
+openpyxl>=3.1.0
+pandas>=2.0.0
+
+# Claude AI integration for pseudo code to SQL conversion
+anthropic>=0.39.0
+
+# Environment variable management for API keys
+python-dotenv>=1.0.0
